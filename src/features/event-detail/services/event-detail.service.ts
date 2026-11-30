@@ -90,7 +90,7 @@ export async function getEventDetail(eventId: string): Promise<EventDetailData |
   }
 }
 
-export const MAX_TICKETS = 10;
+export const MAX_TICKETS = 5;
 
 export function formatPEN(value: number): string {
   return `S/ ${value.toFixed(2)}`;
