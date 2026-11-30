@@ -45,7 +45,8 @@ function mapTier(ticket: ApiTicketType, index: number): TicketTier | null {
   const price = Number(ticket.price ?? 0);
   return {
     id: Number(ticket.id),
-    name: ticket.zone ? `${ticket.name} · ${ticket.zone}` : ticket.name,
+    name: ticket.name,
+    zone: ticket.zone || undefined,
     description: `${available} entradas disponibles`,
     note: available < 100 ? `¡Últimas ${available}!` : "Disponibilidad regular",
     price,
@@ -70,17 +71,26 @@ export async function getEventDetail(eventId: string): Promise<EventDetailData |
     const date = new Date(`${row.date}T00:00:00`);
     const day = String(date.getDate()).padStart(2, "0");
     const startTime = (row.startTime || "00:00:00").slice(0, 5);
+    const endTime = row.endTime ? row.endTime.slice(0, 5) : null;
+    const timeLabel = row.startTime
+      ? endTime
+        ? `${startTime} - ${endTime}`
+        : startTime
+      : "";
 
     return {
       id: Number(row.id),
       title: row.title,
       description: row.description || "",
+      category: row.categoryName || undefined,
       venue: row.location,
       city: row.city || row.location || "",
       dateLabel: `${day} ${MONTH_NAMES[date.getMonth()] ?? ""} ${date.getFullYear()}`,
+      timeLabel,
       month: MONTH_CODES[date.getMonth()] ?? "",
       day,
       eventDate: `${row.date}T${startTime}:00`,
+      capacity: row.capacity ?? undefined,
       image: row.bannerUrl || "",
       tiers: (ticketsRes.data || []).map(mapTier).filter((t): t is TicketTier => !!t),
     };

@@ -5,6 +5,8 @@ export type TicketTierId = number;
 export interface TicketTier {
   id: number;
   name: string;
+  /** Zona del recinto (ej. "Zona General") cuando el backend la informa. */
+  zone?: string;
   description: string;
   note: string;
   price: number;
@@ -17,15 +19,21 @@ export interface EventDetailData {
   id: number;
   title: string;
   description?: string;
+  /** Categoría del evento (ej. "Gastronomía & Ferias"). */
+  category?: string;
   venue: string;
   city: string;
   /* Fecha legible */
   dateLabel: string;
+  /* Rango horario legible (ej. "10:00 - 22:00"). */
+  timeLabel?: string;
   /* Mes abreviado (ej. "NOV") */
   month: string;
   day: string;
   /* ISO local para emitir la entrada (ej. "2025-11-22T20:00:00") */
   eventDate: string;
+  /* Aforo total del evento, si el backend lo informa. */
+  capacity?: number;
   image?: string;
   tiers: TicketTier[];
 }
