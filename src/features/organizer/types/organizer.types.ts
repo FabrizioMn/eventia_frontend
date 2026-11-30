@@ -1,4 +1,4 @@
-export type EventStatus = "draft" | "published" | "hidden" | "almost_sold_out" | "sold_out" | "inactive";
+export type EventStatus = "pending" | "published" | "cancelled" | "finished";
 
 export interface OrganizerEvent {
   id: string;
@@ -64,11 +64,29 @@ export interface TicketType {
   pricePEN: number;
   capacity: number;
   soldCount: number;
-  status: "active" | "paused" | "sold_out";
+  status: "active" | "paused";
   saleStartDate?: string;
   saleEndDate?: string;
-  isPresale?: boolean;
-  maxPerPurchase?: number;
+}
+
+export interface EventNotification {
+  eventId: number | string;
+  title: string;
+  organizerName: string;
+  categoryName?: string | null;
+  status: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
 }
 
 export interface EventFormData {
@@ -86,40 +104,5 @@ export interface EventFormData {
   bannerDesktopUrl: string;
   bannerMobileUrl: string;
   isPublic: boolean;
-}
-
-export interface AuditLogEntry {
-  id: string;
-  action: string;
-  timestamp: string;
-  user: string;
-  details: string;
-  metadata?: string;
-}
-
-// Control de Acceso y Validación QR
-export type TicketQrStatus = "VIGENTE" | "USADO" | "ANULADO";
-
-/**
- * Modelo de ticket para control de accesos
- */
-export interface TicketItem {
-  id: string;
-  id_order: string;
-  id_user: number;
-  event_title: string;
-  ticket_type: string;
-  event_date: string;
-  venue: string;
-  qr_code: string;
-  status: TicketQrStatus;
-}
-
-/**
- * Resultado directo de la validación
- */
-export interface QrValidationResult {
-  valido: boolean;
-  estado: TicketQrStatus | "INVALIDO";
 }
 

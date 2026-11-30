@@ -7,27 +7,35 @@ export function useOrganizerDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadData = useCallback(async () => {
-    try {
-      setRefreshing(true);
-      const res = await organizerService.getDashboardData();
-      setData(res);
-    } catch (err) {
-      console.error("Error loading organizer dashboard:", err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  const requestDashboardData = useCallback(() => organizerService.getDashboardData(), []);
+
+  const applyDashboardData = useCallback((res: OrganizerDashboardData) => {
+    setData(res);
   }, []);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const handleDashboardError = useCallback((err: unknown) => {
+    console.error("Error loading organizer dashboard:", err);
+  }, []);
 
-  return {
-    data,
-    loading,
-    refreshing,
-    loadData,
-  };
+  const finishLoading = useCallback(() => {
+    setLoading(false);
+    setRefreshing(false);
+  }, []);
+
+  const loadData = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      applyDashboardData(await requestDashboardData());
+    } catch (err) {
+      handleDashboardError(err);
+    } finally {
+      finishLoading();
+    }
+  }, [requestDashboardData, applyDashboardData, handleDashboardError, finishLoading]);
+
+  useEffect(() => {
+    requestDashboardData().then(applyDashboardData, handleDashboardError).finally(finishLoading);
+  }, [requestDashboardData, applyDashboardData, handleDashboardError, finishLoading]);
+
+  return { data, loading, refreshing, loadData };
 }

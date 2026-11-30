@@ -1,103 +1,132 @@
 import {
-  createContext,
-  useContext,
+  useCallback,
+  useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
+import { getCurrentUser } from "@/shared/services/authService";
 import type { AuthUser } from "@/shared/types/auth.types";
+import { AuthContext } from "./authContext.shared";
 
-interface AuthContextType {
-  isAuthenticated: boolean;
-  user: AuthUser | null;
-  login: (token: string, user: AuthUser) => void;
-  logout: () => void;
-  updateUser: (updatedUser: AuthUser) => void;
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+  } catch {
+    return null;
+  }
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(
-  undefined
-);
-
-interface AuthProviderProps {
-  children: ReactNode;
+function formatEpochSeconds(value: unknown): string {
+  return typeof value === "number" ? new Date(value * 1000).toLocaleString() : String(value ?? "");
 }
 
-export function AuthProvider({
-  children,
-}: AuthProviderProps) {
+function getTokenExpirationMs(token: string): number | null {
+  const json = decodeJwtPayload(token);
+  return json && typeof json.exp === "number" ? json.exp * 1000 : null;
+}
 
-  const [isAuthenticated, setIsAuthenticated] = useState(
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [isLoading, setIsLoading] = useState(
     () => localStorage.getItem("accessToken") !== null
   );
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const logoutTimerRef = useRef<number | null>(null);
 
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    const storedUser = localStorage.getItem("authUser");
-
-    if (!storedUser) return null;
-
-    try {
-      return JSON.parse(storedUser);
-    } catch {
-      return null;
+  const clearLogoutTimer = useCallback(() => {
+    if (logoutTimerRef.current) {
+      window.clearTimeout(logoutTimerRef.current);
+      logoutTimerRef.current = null;
     }
-  });
+  }, []);
 
-  const login = (
-    token: string,
-    authenticatedUser: AuthUser
-  ) => {
+  const clearSession = useCallback(() => {
+    clearLogoutTimer();
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("authUser");
+    setIsAuthenticated(false);
+    setUser(null);
+  }, [clearLogoutTimer]);
+
+  const scheduleLogout = useCallback((token: string, expiresIn?: number) => {
+    clearLogoutTimer();
+    const expMs = expiresIn ? Date.now() + expiresIn * 1000 : getTokenExpirationMs(token);
+    if (!expMs) return;
+    const delay = Math.max(expMs - Date.now(), 0);
+    logoutTimerRef.current = window.setTimeout(() => {
+      console.log("[Eventia] ⏰ Sesión expirada, cerrando sesión");
+      clearSession();
+      window.location.replace("/login");
+    }, delay);
+  }, [clearLogoutTimer, clearSession]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    if (!token) {
+      // isLoading ya se inicializó en false cuando no hay token.
+      return;
+    }
+
+    getCurrentUser()
+      .then((authenticatedUser) => {
+        setUser(authenticatedUser);
+        setIsAuthenticated(true);
+        scheduleLogout(token);
+      })
+      .catch(() => {
+        clearSession();
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+
+    return () => clearLogoutTimer();
+  }, [clearLogoutTimer, clearSession, scheduleLogout]);
+
+  const login = async (token: string, authenticatedUser?: AuthUser, expiresIn?: number) => {
     localStorage.setItem("accessToken", token);
+    localStorage.removeItem("authUser");
 
-    localStorage.setItem(
-      "authUser",
-      JSON.stringify(authenticatedUser)
-    );
+    // Solo con fines académicos: muestra el token y su payload decodificado.
+    const payload = decodeJwtPayload(token);
+    console.info("[Eventia][JWT][Académico] token:", token);
+    if (payload) {
+      console.info("[Eventia][JWT][Académico] payload:", {
+        sub: payload.sub,
+        role: payload.role,
+        userId: payload.userId,
+        name: payload.name,
+        iat: formatEpochSeconds(payload.iat),
+        exp: formatEpochSeconds(payload.exp),
+      });
+    }
 
-    setIsAuthenticated(true);
-    setUser(authenticatedUser);
+    scheduleLogout(token, expiresIn);
+    if (authenticatedUser) {
+      console.log("[Eventia] ✅ Sesión iniciada para:", authenticatedUser.email);
+      setUser(authenticatedUser);
+      setIsAuthenticated(true);
+    }
   };
 
   const logout = () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("authUser");
-
-    setIsAuthenticated(false);
-    setUser(null);
+    console.log("[Eventia] 👋 Cerrando sesión");
+    clearSession();
   };
 
   const updateUser = (updatedUser: AuthUser) => {
-    localStorage.setItem(
-      "authUser",
-      JSON.stringify(updatedUser)
-    );
-
     setUser(updatedUser);
   };
 
   return (
     <AuthContext.Provider
-      value={{
-        isAuthenticated,
-        user,
-        login,
-        logout,
-        updateUser,
-      }}
+      value={{ isAuthenticated, isLoading, user, login, logout, updateUser }}
     >
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error(
-      "useAuth debe utilizarse dentro de un AuthProvider"
-    );
-  }
-
-  return context;
 }

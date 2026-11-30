@@ -1,4 +1,4 @@
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/authContext.shared";
 import { updateAccount,type UpdateAccountData,} from "../services/updateAccountService";
 import ProfileHeader from "../components/profile/ProfileHeader";
 import ReadOnlyUserInfo from "../components/profile/ReadOnlyUserInfo";
@@ -7,7 +7,7 @@ import { User, LogIn } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function PerfilPage() {
- const { user, updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
 
 const currentUser = user;
 

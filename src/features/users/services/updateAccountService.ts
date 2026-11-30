@@ -1,110 +1,102 @@
 import api from "@/shared/services/api";
-import type { ApiUser } from "@/shared/types/api.types";
 import type { AuthUser } from "@/shared/types/auth.types";
 
 export interface UpdateAccountData {
   email?: string;
   currentPassword?: string;
   password?: string;
+  firstName?: string;
+  lastName?: string;
+  cellphone?: string;
+  phoneNumber?: string;
 }
 
+interface RawUser {
+  id?: string | number;
+  firstName?: string;
+  nombre?: string;
+  lastName?: string;
+  apellido?: string;
+  email?: string;
+  rol?: string;
+  role?: string;
+  documentType?: string;
+  tipoDocumento?: string;
+  documentNumber?: string;
+  numeroDocumento?: string;
+  dni?: string;
+  birthDate?: string;
+  fechaNacimiento?: string;
+  phoneNumber?: string;
+  telefono?: string;
+  cellphone?: string;
+}
+
+interface UpdateProfileResponse {
+  token: string;
+  user: RawUser;
+}
+
+interface HttpErrorLike {
+  response?: {
+    status?: number;
+    data?: { message?: string; error?: string };
+  };
+}
+
+function isHttpErrorLike(value: unknown): value is HttpErrorLike {
+  return typeof value === "object" && value !== null && "response" in value;
+}
+
+function mapUser(raw: RawUser): AuthUser {
+  return {
+    id: Number(raw.id),
+    firstName: raw.firstName ?? raw.nombre ?? "",
+    lastName: raw.lastName ?? raw.apellido ?? "",
+    email: raw.email ?? "",
+    rol: raw.rol ?? raw.role ?? "USER",
+    documentType: raw.documentType ?? raw.tipoDocumento ?? undefined,
+    documentNumber: raw.documentNumber ?? raw.numeroDocumento ?? raw.dni ?? undefined,
+    birthDate: raw.birthDate ?? raw.fechaNacimiento ?? undefined,
+    phoneNumber: raw.phoneNumber ?? raw.telefono ?? raw.cellphone ?? undefined,
+  };
+}
+
+// El backend identifica al usuario por el JWT, por eso no se envía el id.
 export async function updateAccount(
-  userId: number,
+  _userId: number,
   data: UpdateAccountData
 ): Promise<AuthUser> {
+  const payload: Record<string, unknown> = {};
+  if (data.email) payload.email = data.email.trim().toLowerCase();
+  if (data.firstName) payload.firstName = data.firstName;
+  if (data.lastName) payload.lastName = data.lastName;
+  if (data.cellphone || data.phoneNumber) payload.cellphone = data.cellphone ?? data.phoneNumber;
+  if (data.password) {
+    payload.newPassword = data.password;
+    payload.currentPassword = data.currentPassword;
+  }
+
   try {
-    // Obtener el usuario actual desde JSON Server
-    const response = await api.get<ApiUser>(
-      `/users/${userId}`
-    );
-
-    const user = response.data;
-
-    // Validar contraseña actual cuando se quiere cambiar
-    // la contraseña
-    if (data.password) {
-      if (
-        !data.currentPassword ||
-        user.password !== data.currentPassword
-      ) {
-        throw new Error("INVALID_CURRENT_PASSWORD");
-      }
-    }
-
-    // Verificar que el nuevo correo no pertenezca
-    // a otro usuario
-    if (
-      data.email &&
-      data.email.toLowerCase() !== user.email.toLowerCase()
-    ) {
-      const existingUsers = await api.get<ApiUser[]>(
-        "/users",
-        {
-          params: {
-            email: data.email,
-          },
+    const { data: body } = await api.patch<UpdateProfileResponse>("/auth/me", payload);
+    // El email forma parte del JWT: hay que reemplazarlo para no invalidar la sesión.
+    if (body.token) localStorage.setItem("accessToken", body.token);
+    return mapUser(body.user);
+  } catch (err: unknown) {
+    if (isHttpErrorLike(err)) {
+      const status = err.response?.status;
+      if (status && [400, 401, 409, 422].includes(status)) {
+        const msg = String(err.response?.data?.message ?? err.response?.data?.error ?? "");
+        const lower = msg.toLowerCase();
+        if (lower.includes("contrase") && (lower.includes("actual") || lower.includes("incorrect"))) {
+          throw new Error("INVALID_CURRENT_PASSWORD", { cause: err });
         }
-      );
-
-      const emailInUse = existingUsers.data.some(
-        (existingUser) =>
-          String(existingUser.id) !== String(user.id)
-      );
-
-      if (emailInUse) {
-        throw new Error("EMAIL_IN_USE");
+        if (lower.includes("email") && (lower.includes("uso") || lower.includes("registrado") || lower.includes("existe"))) {
+          throw new Error("EMAIL_IN_USE", { cause: err });
+        }
+        throw new Error(msg || "VALIDATION_ERROR", { cause: err });
       }
     }
-
-    // Preparar únicamente los campos que cambiarán
-    const changes: Partial<ApiUser> = {};
-
-    if (data.email) {
-      changes.email = data.email.trim();
-    }
-
-    if (data.password) {
-      changes.password = data.password;
-    }
-
-    // Actualizar el usuario en JSON Server
-    const updatedResponse = await api.patch<ApiUser>(
-      `/users/${userId}`,
-      changes
-    );
-
-    const updatedUser = updatedResponse.data;
-
-    // Convertir ApiUser -> AuthUser
-    // No enviamos la contraseña al contexto
-    return {
-      id: Number(updatedUser.id),
-      firstName: updatedUser.firstName,
-      lastName: updatedUser.lastName,
-      email: updatedUser.email,
-      rol: updatedUser.rol,
-      documentType: updatedUser.documentType,
-      documentNumber: updatedUser.documentNumber,
-      birthDate: updatedUser.birthDate,
-      phoneNumber: updatedUser.phoneNumber,
-    };
-  } catch (error) {
-    // Errores que queremos conservar
-    if (
-      error instanceof Error &&
-      (
-        error.message === "INVALID_CURRENT_PASSWORD" ||
-        error.message === "EMAIL_IN_USE"
-      )
-    ) {
-      throw error;
-    }
-
-    console.error(
-      "Error al actualizar la cuenta:",
-      error
-    );
-
-    throw new Error("UPDATE_ACCOUNT_ERROR");
+    throw new Error("No se pudo actualizar el perfil.", { cause: err });
   }
 }
