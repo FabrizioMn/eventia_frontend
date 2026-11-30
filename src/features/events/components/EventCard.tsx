@@ -13,14 +13,12 @@ export default function EventCard({ event, view }: EventCardProps) {
 
   return (
     <article
-      className={`bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex group relative min-w-0 w-full ${
-        isList ? "flex-col sm:flex-row" : "flex-col"
-      }`}
+      className={`bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex group relative min-w-0 w-full ${isList ? "flex-col sm:flex-row" : "flex-col"
+        }`}
     >
       <div
-        className={`relative overflow-hidden bg-surface-container-high shrink-0 min-w-0 ${
-          isList ? "w-full sm:w-52 lg:w-56 aspect-video sm:aspect-auto sm:min-h-47.5" : "w-full aspect-video"
-        }`}
+        className={`relative overflow-hidden bg-surface-container-high shrink-0 min-w-0 ${isList ? "w-full sm:w-52 lg:w-56 aspect-video sm:aspect-auto sm:min-h-47.5" : "w-full aspect-video"
+          }`}
       >
         {/* Sin imagen en db.json se muestra el fondo con gradiente. */}
         {event.image !== "" && (
@@ -47,9 +45,11 @@ export default function EventCard({ event, view }: EventCardProps) {
             <span className="font-display font-extrabold text-xl leading-none">{event.day}</span>
           </div>
           <div className="flex flex-col min-w-0 flex-1">
-            <h3 className="font-display font-bold text-base sm:text-lg group-hover:text-primary transition-colors wrap-break-word line-clamp-2">
+            <Link
+              to={`/event/${event.id}`}
+              className="font-display font-bold text-base sm:text-lg group-hover:text-primary transition-colors wrap-break-word line-clamp-2">
               {event.title}
-            </h3>
+            </Link>
             <div className="flex items-center gap-1 text-on-surface-variant text-sm mt-0.5 min-w-0">
               <span className="material-symbols-outlined text-[16px] text-outline shrink-0">
                 location_on
