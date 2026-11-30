@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../../context/authContext.shared";
 import Footer from "../../../shared/layouts/Footer";
 import Breadcrumbs from "../components/Breadcrumbs";
-import CheckoutPanel from "../components/CheckoutPanel";
+import EventDescription from "../components/EventDescription";
 import EventHero from "../components/EventHero";
-import EventTabs from "../components/EventTabs";
-import OrganizerCard from "../components/OrganizerCard";
+import EventPolicies from "../components/EventPolicies";
+import PurchaseSummary from "../components/PurchaseSummary";
+import TicketTierList from "../components/TicketTierList";
 import { getEventDetail, MAX_TICKETS } from "../services/event-detail.service";
 import type {
-  DetailTabId,
   EventDetailData,
   TicketTierId,
 } from "../types/event-detail.types";
@@ -20,8 +20,8 @@ import {
 import { useCartContext } from "@/features/checkout/hooks/useCartContext";
 
 /**
- * Ficha del evento: hero, mapa de zonas y checkout lateral.
- * Todo sale de db.json vía el servicio según el `:id` de la ruta.
+ * Ficha del evento: cabecera, descripción, entradas, políticas y resumen.
+ * Todo sale del backend vía el servicio según el `:id` de la ruta.
  * El descuento de la promo depende del nombre de sesión.
  */
 export default function EventDetailPage() {
@@ -29,9 +29,6 @@ export default function EventDetailPage() {
   const navigate = useNavigate();
   const { clearCart, addToCart } = useCartContext();
   const { isAuthenticated, user } = useAuth();
-
-  // Control de pestañas del evento (mapa, info o politicas)
-  const [activeTab, setActiveTab] = useState<DetailTabId>("zones");
 
   // Guarda la cantidad seleccionada por id de entrada
   const [quantities, setQuantities] = useState<Record<TicketTierId, number>>(
@@ -69,7 +66,7 @@ export default function EventDetailPage() {
   // (si el usuario navega a otro evento, loadedId deja de coincidir).
   const loading = loadedId !== id;
 
-  /** Si el usuario inicio sesion, se toma su nombre para validad si aplica la promocion */
+  /** Si el usuario inicio sesion, se toma su nombre para validar si aplica la promocion */
   const sessionName =
     isAuthenticated && user
       ? `${user.firstName} ${user.lastName}`.trim()
@@ -77,19 +74,18 @@ export default function EventDetailPage() {
 
   // Suma o resta entradas validando que no pase el maximo permitido
   const updateQuantity = (tierId: TicketTierId, delta: number) => {
-    const totalSelected = Object.values(quantities).reduce(
-      (acc, qty) => acc + qty,
-      0,
-    );
-    const currentQty = quantities[tierId] ?? 0;
-    const newQty = currentQty + delta;
+    setQuantities((prev) => {
+      const totalSelected = Object.values(prev).reduce(
+        (acc, qty) => acc + qty,
+        0,
+      );
+      const currentQty = prev[tierId] ?? 0;
+      const newQty = currentQty + delta;
 
-    if (newQty < 0) return;
-    if (delta > 0 && totalSelected >= MAX_TICKETS) return;
+      if (newQty < 0) return prev;
+      if (delta > 0 && totalSelected >= MAX_TICKETS) return prev;
 
-    setQuantities({
-      ...quantities,
-      [tierId]: newQty,
+      return { ...prev, [tierId]: newQty };
     });
   };
 
@@ -149,7 +145,7 @@ export default function EventDetailPage() {
     );
   }
 
-  // Calculo de totales para la barra lateral
+  // Calculo de totales para el resumen de compra
   const totalTickets = detail.tiers.reduce(
     (acc, tier) => acc + (quantities[tier.id] ?? 0),
     0,
@@ -194,33 +190,41 @@ export default function EventDetailPage() {
   return (
     <div className="min-h-screen bg-surface overflow-x-hidden">
       <main className="w-full min-h-screen min-w-0">
-        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 min-w-0">
+        <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 min-w-0">
           <Breadcrumbs title={detail.title} />
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start min-w-0">
-            <div className="lg:col-span-7 flex flex-col gap-4 sm:gap-6 min-w-0">
-              <EventHero
-                title={detail.title}
-                venue={detail.venue}
-                month={detail.month}
-                day={detail.day}
-                image={detail.image}
+
+          <EventHero
+            title={detail.title}
+            category={detail.category}
+            venue={detail.venue}
+            city={detail.city}
+            dateLabel={detail.dateLabel}
+            timeLabel={detail.timeLabel}
+            capacity={detail.capacity}
+            image={detail.image}
+          />
+
+          <div className="mt-6 sm:mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start min-w-0">
+            <div className="lg:col-span-8 flex flex-col gap-6 min-w-0">
+              <EventDescription
+                description={
+                  detail.description ||
+                  `${detail.title}: ${detail.dateLabel} en ${detail.venue}.`
+                }
               />
-              <EventTabs
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                onSelectTier={(tierId) => updateQuantity(tierId, 1)}
-                tiers={detail.tiers}
-                eventDescription={detail.description || `${detail.title}: ${detail.dateLabel} en ${detail.venue}.`}
-              />
-              <OrganizerCard />
-            </div>
-            <div className="lg:col-span-5 lg:sticky lg:top-20 min-w-0">
-              <CheckoutPanel
+              <TicketTierList
                 tiers={detail.tiers}
                 quantities={quantities}
                 onUpdateQuantity={updateQuantity}
+                totalSelected={totalTickets}
+                maxTickets={MAX_TICKETS}
+              />
+              <EventPolicies />
+            </div>
+
+            <div className="lg:col-span-4 lg:sticky lg:top-24 min-w-0">
+              <PurchaseSummary
                 totals={totals}
-                highlightedTier={null}
                 sessionName={sessionName}
                 onCheckout={handleProceedToCheckout}
               />
