@@ -312,8 +312,15 @@ export async function openEventFormSwal({
             uploadStatus.textContent = "Imagen subida exitosamente a Cloudinary.";
             uploadStatus.className = "text-[11px] text-emerald-600 font-medium block mb-1.5";
           }
-        } catch (err: any) {
-          const msg = err?.response?.data?.message || err?.message || "Error al subir imagen a Cloudinary";
+        } catch (err: unknown) {
+          const error = err as {
+            response?: { data?: { message?: string } };
+            message?: string;
+          };
+          const msg =
+            error?.response?.data?.message ||
+            error?.message ||
+            "Error al subir imagen a Cloudinary";
           if (uploadStatus) {
             uploadStatus.textContent = `Error: ${msg}`;
             uploadStatus.className = "text-[11px] text-red-600 block mb-1.5";
