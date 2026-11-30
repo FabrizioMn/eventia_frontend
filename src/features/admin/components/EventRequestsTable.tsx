@@ -22,7 +22,7 @@ export default function EventRequestsTable({
 
   return (
     <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-xs overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="table-scroll">
         <table className="w-full text-left border-collapse min-w-[900px]">
           <thead>
             <tr className="bg-surface-container-low/60 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant/20">

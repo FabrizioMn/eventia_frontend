@@ -99,7 +99,7 @@ export default function CategoriesTable({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="table-scroll">
           <table className="w-full min-w-[900px] text-left border-collapse">
             <thead>
               <tr className="border-b border-outline-variant/20 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider bg-surface-container/20">
