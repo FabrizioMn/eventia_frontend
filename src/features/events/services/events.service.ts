@@ -1,26 +1,23 @@
-import type {
-  CatalogEvent,
-  Category,
-  PriceRange
-} from "../types/event.types";
+import type { CatalogEvent, PriceRange } from "../types/event.types";
 import type { AxiosRequestConfig } from "axios";
 import api from "@/shared/services/api";
 
 interface PublicRequestConfig extends AxiosRequestConfig {
   skipAuthRedirect: boolean;
 }
-// Respaldo local (db.json): se usa solo si el backend no responde.
 
 const MONTH_CODES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SET", "OCT", "NOV", "DIC"];
 
 const TAG_BY_CATEGORY: Record<string, string> = {
-  Conciertos: "Concierto",
-  Festivales: "Festival",
-  "Teatro & Artes": "Teatro",
-  "Gastronomía & Ferias": "Gastronomía",
-  "Tecnología & Startups": "Tecnología",
+  conciertos: "Concierto",
+  festivales: "Festival",
+  teatro: "Teatro",
+  "teatro & artes": "Teatro",
+  gastronomia: "Gastronomía",
+  "gastronomia & ferias": "Gastronomía",
+  tecnologia: "Tecnología",
+  "tecnologia & startups": "Tecnología",
 };
-
 
 interface BackendEvent {
   id: number;
@@ -30,7 +27,7 @@ interface BackendEvent {
   location: string;
   capacity: number;
   status: string;
-  category: string;
+  category?: string;
   categoryName?: string;
   minPrice?: number;
   soldPct: number;
@@ -38,9 +35,15 @@ interface BackendEvent {
   bannerUrl?: string;
 }
 
+interface BackendCategory {
+  id: number;
+  name: string;
+  active?: boolean;
+}
+
 function mapBackendEvent(row: BackendEvent): CatalogEvent {
   const date = new Date(`${row.date}T00:00:00`);
-  const categoryName = (row.category || row.categoryName || "Conciertos") as Category;
+  const categoryName = row.categoryName || row.category || "Sin categoría";
   return {
     id: Number(row.id),
     title: row.title,
@@ -53,7 +56,7 @@ function mapBackendEvent(row: BackendEvent): CatalogEvent {
     price: Number(row.minPrice ?? 0),
     soldPct: Number(row.soldPct ?? 0),
     image: row.bannerUrl || "",
-    tag: TAG_BY_CATEGORY[categoryName] ?? categoryName,
+    tag: TAG_BY_CATEGORY[normalizeName(categoryName)] ?? categoryName,
   };
 }
 
@@ -79,6 +82,15 @@ export async function getEvents(): Promise<CatalogEvent[]> {
 export const fetchEvents = getEvents;
 export const PROMO_DISCOUNT_PCT = 15;
 
+/** Categorías activas administradas en el backend (GET /api/categories). */
+export async function getActiveCategories(): Promise<string[]> {
+  const requestConfig: PublicRequestConfig = { skipAuthRedirect: true };
+  const { data } = await api.get<BackendCategory[]>("/api/categories", requestConfig);
+  return (data ?? [])
+    .filter((category) => category.active !== false)
+    .map((category) => category.name);
+}
+
 function normalizeName(value: string): string {
   return value
     .trim()
@@ -91,14 +103,6 @@ export function isPromoUser(userName: string): boolean {
   const firstName = normalizeName(userName).split(/\s+/)[0] ?? "";
   return firstName === "roberto" || firstName === "geronimo";
 }
-
-export const CATEGORY_ORDER: Category[] = [
-  "Conciertos",
-  "Festivales",
-  "Teatro & Artes",
-  "Tecnología & Startups",
-  "Gastronomía & Ferias",
-];
 
 export const PRICE_RANGES: PriceRange[] = [
   { id: "ALL", label: "Todos", min: 0, max: Number.POSITIVE_INFINITY },

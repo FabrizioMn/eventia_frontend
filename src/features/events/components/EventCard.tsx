@@ -20,7 +20,7 @@ export default function EventCard({ event, view }: EventCardProps) {
         className={`relative overflow-hidden bg-surface-container-high shrink-0 min-w-0 ${isList ? "w-full sm:w-52 lg:w-56 aspect-video sm:aspect-auto sm:min-h-47.5" : "w-full aspect-video"
           }`}
       >
-        {/* Sin imagen en db.json se muestra el fondo con gradiente. */}
+        {/* Sin imagen del backend se muestra el fondo con gradiente. */}
         {event.image !== "" && (
           <img
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 absolute inset-0"

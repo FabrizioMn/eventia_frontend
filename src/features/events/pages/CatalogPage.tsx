@@ -5,13 +5,12 @@ import CatalogToolbar from "../components/CatalogToolbar";
 import EventCard from "../components/EventCard";
 import Pagination from "../components/Pagination";
 import {
-  CATEGORY_ORDER,
+  getActiveCategories,
   getEvents,
   PRICE_RANGES,
 } from "../services/events.service";
 import type {
   CatalogEvent,
-  Category,
   SortKey,
   ViewMode,
 } from "../types/event.types";
@@ -21,11 +20,23 @@ const PAGE_SIZE = 6;
 
 /* Página del catálogo público de eventos */
 export default function CatalogPage() {
-  // Eventos que llegan del backend (GET /events)
+  // Eventos que llegan del backend (GET /api/events)
   const [events, setEvents] = useState<CatalogEvent[]>([]);
+  // Categorías activas del backend (GET /api/categories)
+  const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+
+  // Filtros del catálogo
+  const [search, setSearch] = useState("");
+  const [month, setMonth] = useState("ALL");
+  const [location, setLocation] = useState("ALL");
+  const [priceRangeId, setPriceRangeId] = useState("ALL");
+  const [category, setCategory] = useState("ALL");
+  const [sort, setSort] = useState<SortKey>("popular");
+  const [view, setView] = useState<ViewMode>("grid");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let active = true;
@@ -46,19 +57,23 @@ export default function CatalogPage() {
         }
       });
 
+    getActiveCategories()
+      .then((names) => {
+        if (active) {
+          setCategories(names);
+          setCategory((current) =>
+            current === "ALL" || names.includes(current) ? current : "ALL",
+          );
+        }
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      });
+
     return () => {
       active = false;
     };
   }, [reload]);
-
-  const [search, setSearch] = useState("");
-  const [month, setMonth] = useState("ALL");
-  const [location, setLocation] = useState("ALL");
-  const [priceRangeId, setPriceRangeId] = useState("ALL");
-  const [category, setCategory] = useState<Category | "ALL">("ALL");
-  const [sort, setSort] = useState<SortKey>("popular");
-  const [view, setView] = useState<ViewMode>("grid");
-  const [page, setPage] = useState(1);
 
   // Opciones derivadas de los datos del servicio (sin valores fijos).
   const months = useMemo(
@@ -67,10 +82,6 @@ export default function CatalogPage() {
   );
   const locations = useMemo(
     () => Array.from(new Set(events.map((event) => event.venue))),
-    [events]
-  );
-  const categories = useMemo(
-    () => CATEGORY_ORDER.filter((name) => events.some((event) => event.category === name)),
     [events]
   );
 
@@ -200,7 +211,7 @@ export default function CatalogPage() {
             }}
             category={category}
             onCategoryChange={(value) => {
-              setCategory(value as Category | "ALL");
+              setCategory(value);
               resetPage();
             }}
             categories={categories}
