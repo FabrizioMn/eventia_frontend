@@ -1,5 +1,4 @@
 import React from "react";
-import { Calendar } from "lucide-react";
 import type { RegisterRequest } from "../types/register.types";
 
 interface PersonalDataSectionProps {
@@ -72,34 +71,10 @@ export default function PersonalDataSection({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label
-            htmlFor="documentType"
-            className="block text-xs font-bold text-slate-800 mb-1.5"
-          >
-            Tipo de Documento <span className="text-rose-500">*</span>
-          </label>
-
-          <select
-            id="documentType"
-            name="documentType"
-            value={form.documentType}
-            onChange={onChange}
-            className="w-full rounded-lg border border-slate-200 bg-indigo-50/30 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
-          >
-            <option value="DNI (Perú)">
-              Documento Nacional de Identidad
-            </option>
-            <option value="Carnet de Extranjería">
-              Carnet de Extranjería
-            </option>
-          </select>
-        </div>
-
-        <div>
-          <label
             htmlFor="documentNumber"
             className="block text-xs font-bold text-slate-800 mb-1.5"
           >
-            Número de Documento <span className="text-rose-500">*</span>
+            Número de Documento (DNI) <span className="text-rose-500">*</span>
           </label>
 
           <input
@@ -107,37 +82,13 @@ export default function PersonalDataSection({
             name="documentNumber"
             type="text"
             required
+            inputMode="numeric"
+            maxLength={8}
             value={form.documentNumber}
             onChange={onChange}
             placeholder="Ej. 72891044"
             className="w-full rounded-lg border border-slate-200 bg-indigo-50/30 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
           />
-        </div>
-      </div>
-
-      {/* Fecha y celular */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label
-            htmlFor="birthDate"
-            className="block text-xs font-bold text-slate-800 mb-1.5"
-          >
-            Fecha de Nacimiento <span className="text-rose-500">*</span>
-          </label>
-
-          <div className="relative">
-            <input
-              id="birthDate"
-              name="birthDate"
-              type="date"
-              required
-              value={form.birthDate}
-              onChange={onChange}
-              className="w-full rounded-lg border border-slate-200 bg-indigo-50/30 px-3.5 py-2.5 pr-10 text-sm text-slate-800 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
-            />
-
-            <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-          </div>
         </div>
 
         <div>
@@ -145,7 +96,7 @@ export default function PersonalDataSection({
             htmlFor="phoneNumber"
             className="block text-xs font-bold text-slate-800 mb-1.5"
           >
-            Celular <span className="text-rose-500">*</span>
+            Celular <span className="text-slate-400 font-medium">(opcional)</span>
           </label>
 
           <div className="flex items-center gap-2">
@@ -157,7 +108,8 @@ export default function PersonalDataSection({
               id="phoneNumber"
               name="phoneNumber"
               type="tel"
-              required
+              inputMode="numeric"
+              maxLength={9}
               value={form.phoneNumber}
               onChange={onChange}
               placeholder="987 654 321"
