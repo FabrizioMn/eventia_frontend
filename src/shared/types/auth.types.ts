@@ -4,8 +4,6 @@ export interface AuthUser {
   lastName: string;
   email: string;
   rol: string;
-  documentType?: string;
   documentNumber?: string;
-  birthDate?: string;
   phoneNumber?: string;
 }
