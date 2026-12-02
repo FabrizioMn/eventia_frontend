@@ -8,6 +8,8 @@ interface AuthenticatedUserResponse {
   lastName: string;
   email: string;
   role: string;
+  dni?: string | null;
+  cellphone?: string | null;
 }
 
 // Obtiene el perfil real del usuario mediante el JWT.
@@ -27,5 +29,7 @@ export async function getCurrentUser(): Promise<AuthUser> {
     lastName: data.lastName,
     email: data.email,
     rol: data.role,
+    documentNumber: data.dni ?? undefined,
+    phoneNumber: data.cellphone ?? undefined,
   };
 }
