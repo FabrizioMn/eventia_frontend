@@ -41,7 +41,7 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
               <span className="hidden sm:inline text-slate-300">•</span>
               <span className="flex items-center gap-1.5 font-medium text-slate-600">
                 <IdCard className="h-4 w-4 text-indigo-500" />
-                {user.documentType || "DNI"}: {user.documentNumber || "No registrado"}
+                DNI: {user.documentNumber || "No registrado"}
               </span>
             </div>
           </div>
