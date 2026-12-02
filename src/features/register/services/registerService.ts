@@ -11,6 +11,7 @@ export async function register(data: RegisterRequest): Promise<RegisterResponse>
     dni: data.documentNumber.trim(),
     email: data.email.trim().toLowerCase(),
     password: data.password,
+    ...(data.phoneNumber.trim() ? { cellphone: data.phoneNumber.trim() } : {}),
   };
 
   console.log("[Eventia] 📦 Enviando al backend:", { ...payload, password: "***" });
