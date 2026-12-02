@@ -5,8 +5,6 @@ export interface ApiUser {
   email: string;
   password: string;
   rol: string;
-  documentType?: string;
   documentNumber?: string;
-  birthDate?: string;
   phoneNumber?: string;
 }
