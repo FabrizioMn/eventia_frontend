@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import type { AuthUser } from "@/shared/types/auth.types";
 import {
-  Mail,
+  User,
+  Phone,
   Key,
   Eye,
   EyeOff,
@@ -14,7 +15,9 @@ interface UpdateAccountFormProps {
   user: AuthUser;
   onUpdate: (
     updates: {
-      email?: string;
+      firstName?: string;
+      lastName?: string;
+      cellphone?: string;
       currentPassword?: string;
       password?: string;
     }
@@ -25,7 +28,11 @@ export default function UpdateAccountForm({
   user,
   onUpdate,
 }: UpdateAccountFormProps) {
-  const [email, setEmail] = useState(user.email || "");
+  const [firstName, setFirstName] = useState(user.firstName || "");
+
+  const [lastName, setLastName] = useState(user.lastName || "");
+
+  const [cellphone, setCellphone] = useState(user.phoneNumber || "");
 
   const [changePassword, setChangePassword] =
     useState(false);
@@ -63,23 +70,25 @@ export default function UpdateAccountForm({
     setError(null);
     setSuccessMessage(null);
 
-    const trimmedEmail = email.trim();
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+    const trimmedCellphone = cellphone.trim();
 
-    // Validar correo vacío
-    if (!trimmedEmail) {
-      setError(
-        "El correo electrónico no puede estar vacío."
-      );
+    // Validar nombres y apellidos
+    if (!trimmedFirstName) {
+      setError("El nombre no puede estar vacío.");
       return;
     }
 
-    // Validar formato del correo
-    const emailRegex =
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!trimmedLastName) {
+      setError("El apellido no puede estar vacío.");
+      return;
+    }
 
-    if (!emailRegex.test(trimmedEmail)) {
+    // El celular es opcional, pero si se ingresa debe tener el formato correcto
+    if (trimmedCellphone && !/^9\d{8}$/.test(trimmedCellphone)) {
       setError(
-        "Ingresa un formato de correo electrónico válido (ejemplo@dominio.com)."
+        "El celular debe tener 9 dígitos y comenzar con 9 (ejemplo: 987654321)."
       );
       return;
     }
@@ -116,19 +125,27 @@ export default function UpdateAccountForm({
     }
 
     // Determinar qué cambió
-    const emailChanged =
-      trimmedEmail.toLowerCase() !==
-      user.email.toLowerCase();
+    const firstNameChanged =
+      trimmedFirstName !== (user.firstName || "").trim();
+
+    const lastNameChanged =
+      trimmedLastName !== (user.lastName || "").trim();
+
+    const cellphoneChanged =
+      trimmedCellphone !== (user.phoneNumber || "").trim();
 
     const passwordChanged =
       changePassword &&
       newPassword.length > 0;
 
     // No hay cambios
-    if (!emailChanged && !passwordChanged) {
-      setError(
-        "No has realizado cambios en tu correo o contraseña."
-      );
+    if (
+      !firstNameChanged &&
+      !lastNameChanged &&
+      !cellphoneChanged &&
+      !passwordChanged
+    ) {
+      setError("No has realizado cambios en tus datos.");
       return;
     }
 
@@ -137,13 +154,23 @@ export default function UpdateAccountForm({
 
       // Preparar datos para enviar al servicio
       const updates: {
-        email?: string;
+        firstName?: string;
+        lastName?: string;
+        cellphone?: string;
         currentPassword?: string;
         password?: string;
       } = {};
 
-      if (emailChanged) {
-        updates.email = trimmedEmail;
+      if (firstNameChanged) {
+        updates.firstName = trimmedFirstName;
+      }
+
+      if (lastNameChanged) {
+        updates.lastName = trimmedLastName;
+      }
+
+      if (cellphoneChanged) {
+        updates.cellphone = trimmedCellphone;
       }
 
       if (passwordChanged) {
@@ -156,8 +183,13 @@ export default function UpdateAccountForm({
 
       // Mostrar mensaje de éxito
       setSuccessMessage(
-        "¡Tus datos de cuenta han sido actualizados exitosamente!"
+        "¡Tus datos personales han sido actualizados exitosamente!"
       );
+
+      // Normalizar valores locales
+      setFirstName(trimmedFirstName);
+      setLastName(trimmedLastName);
+      setCellphone(trimmedCellphone);
 
       // Limpiar campos de contraseña
       if (passwordChanged) {
@@ -176,13 +208,6 @@ export default function UpdateAccountForm({
       ) {
         setError(
           "La contraseña actual ingresada es incorrecta."
-        );
-      } else if (
-        err instanceof Error &&
-        err.message === "EMAIL_IN_USE"
-      ) {
-        setError(
-          "Este correo electrónico ya está registrado por otro usuario."
         );
       } else {
         setError(
@@ -203,16 +228,16 @@ export default function UpdateAccountForm({
       <div className="flex items-center justify-between pb-4 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600">
-            <Mail className="h-5 w-5" />
+            <User className="h-5 w-5" />
           </div>
 
           <div>
             <h3 className="text-lg font-bold text-slate-900">
-              Actualizar Credenciales
+              Editar Datos Personales
             </h3>
 
             <p className="text-xs text-slate-500">
-              Puedes modificar tu correo electrónico o contraseña de acceso
+              Puedes modificar tus nombres, apellidos, celular y contraseña
             </p>
           </div>
         </div>
@@ -244,33 +269,87 @@ export default function UpdateAccountForm({
         className="space-y-6"
       >
 
-        {/* Campo Correo Electrónico */}
+        {/* Nombres y Apellidos */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label
+              htmlFor="user-first-name-input"
+              className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+            >
+              Nombres
+            </label>
+
+            <div className="relative">
+              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+
+              <input
+                id="user-first-name-input"
+                type="text"
+                value={firstName}
+                onChange={(e) =>
+                  setFirstName(e.target.value)
+                }
+                placeholder="Tus nombres"
+                disabled={isLoading}
+                className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition disabled:bg-slate-50 disabled:cursor-not-allowed"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="user-last-name-input"
+              className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+            >
+              Apellidos
+            </label>
+
+            <div className="relative">
+              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+
+              <input
+                id="user-last-name-input"
+                type="text"
+                value={lastName}
+                onChange={(e) =>
+                  setLastName(e.target.value)
+                }
+                placeholder="Tus apellidos"
+                disabled={isLoading}
+                className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition disabled:bg-slate-50 disabled:cursor-not-allowed"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Campo Celular */}
         <div>
           <label
-            htmlFor="user-email-input"
+            htmlFor="user-cellphone-input"
             className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
           >
-            Correo Electrónico
+            Celular
           </label>
 
           <div className="relative">
-            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
 
             <input
-              id="user-email-input"
-              type="email"
-              value={email}
+              id="user-cellphone-input"
+              type="tel"
+              inputMode="numeric"
+              value={cellphone}
               onChange={(e) =>
-                setEmail(e.target.value)
+                setCellphone(e.target.value.replace(/\D/g, "").slice(0, 9))
               }
-              placeholder="tu@correo.com"
+              placeholder="987654321"
               disabled={isLoading}
               className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition disabled:bg-slate-50 disabled:cursor-not-allowed"
             />
           </div>
 
           <p className="mt-1 text-[11px] text-slate-500">
-            Este correo será tu identificador para iniciar sesión y recibir comprobantes.
+            Opcional. 9 dígitos y debe comenzar con 9.
           </p>
         </div>
 

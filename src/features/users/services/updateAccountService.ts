@@ -2,7 +2,6 @@ import api from "@/shared/services/api";
 import type { AuthUser } from "@/shared/types/auth.types";
 
 export interface UpdateAccountData {
-  email?: string;
   currentPassword?: string;
   password?: string;
   firstName?: string;
@@ -62,10 +61,11 @@ export async function updateAccount(
   data: UpdateAccountData
 ): Promise<AuthUser> {
   const payload: Record<string, unknown> = {};
-  if (data.email) payload.email = data.email.trim().toLowerCase();
-  if (data.firstName) payload.firstName = data.firstName;
-  if (data.lastName) payload.lastName = data.lastName;
-  if (data.cellphone || data.phoneNumber) payload.cellphone = data.cellphone ?? data.phoneNumber;
+  if (data.firstName !== undefined) payload.firstName = data.firstName;
+  if (data.lastName !== undefined) payload.lastName = data.lastName;
+  if (data.cellphone !== undefined || data.phoneNumber !== undefined) {
+    payload.cellphone = data.cellphone ?? data.phoneNumber;
+  }
   if (data.password) {
     payload.newPassword = data.password;
     payload.currentPassword = data.currentPassword;
@@ -73,7 +73,7 @@ export async function updateAccount(
 
   try {
     const { data: body } = await api.patch<UpdateProfileResponse>("/auth/me", payload);
-    // El email forma parte del JWT: hay que reemplazarlo para no invalidar la sesión.
+    // El backend devuelve un token renovado; se reemplaza para mantener la sesión al día.
     if (body.token) localStorage.setItem("accessToken", body.token);
     return mapUser(body.user);
   } catch (err: unknown) {
@@ -84,9 +84,6 @@ export async function updateAccount(
         const lower = msg.toLowerCase();
         if (lower.includes("contrase") && (lower.includes("actual") || lower.includes("incorrect"))) {
           throw new Error("INVALID_CURRENT_PASSWORD", { cause: err });
-        }
-        if (lower.includes("email") && (lower.includes("uso") || lower.includes("registrado") || lower.includes("existe"))) {
-          throw new Error("EMAIL_IN_USE", { cause: err });
         }
         throw new Error(msg || "VALIDATION_ERROR", { cause: err });
       }
