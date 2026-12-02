@@ -40,7 +40,7 @@ const handleUpdate = async (
                 Mi Perfil
               </h1>
               <p className="text-sm font-medium text-slate-500">
-                Consulta tus datos personales y gestiona tus credenciales de acceso
+                Edita tus datos personales y contraseña; el correo y el DNI son inmutables
               </p>
             </div>
           </div>
@@ -59,10 +59,10 @@ const handleUpdate = async (
             <ProfileHeader user={currentUser} />
 
             <div className="grid grid-cols-1 gap-8">
-              {/* Formulario de actualización de correo y contraseña (Editable) */}
+              {/* Formulario de datos personales y contraseña (Editable) */}
               <UpdateAccountForm user={currentUser} onUpdate={handleUpdate} />
 
-              {/* Consulta de datos personales (Solo lectura) */}
+              {/* Datos de identidad y cuenta (Solo lectura) */}
               <ReadOnlyUserInfo user={currentUser} />
             </div>
           </>
