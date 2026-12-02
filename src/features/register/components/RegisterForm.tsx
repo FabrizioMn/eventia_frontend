@@ -20,10 +20,7 @@ export default function RegisterForm() {
   const [form, setForm] = useState<RegisterRequest>({
     firstName: "",
     lastName: "",
-    documentType: "DNI (Perú)",
     documentNumber: "",
-    birthDate: "",
-    phonePrefix: "+51",
     phoneNumber: "",
     email: "",
     password: "",
@@ -41,27 +38,7 @@ export default function RegisterForm() {
 ) => {
   const { name, value } = e.target;
 
-  if (name === "documentType") {
-    setForm((prev) => ({
-      ...prev,
-      documentType: value,
-      documentNumber:
-        value === "DNI (Perú)"
-          ? prev.documentNumber.replace(/\D/g, "").slice(0, 8)
-          : prev.documentNumber
-              .replace(/[^a-zA-Z0-9]/g, "")
-              .slice(0, 12)
-              .toUpperCase(),
-    }));
-
-    return;
-  }
-
-  const newValue = sanitizeRegisterField(
-    name,
-    value,
-    form.documentType
-  );
+  const newValue = sanitizeRegisterField(name, value);
 
   setForm((prev) => ({
     ...prev,
