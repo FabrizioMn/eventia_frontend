@@ -57,3 +57,8 @@ export async function getMyTickets(): Promise<BuyerTicket[]> {
   const { data } = await api.get<RawTicket[]>("/api/tickets/my", authRedirectOpts);
   return (data ?? []).map(mapTicket);
 }
+
+// Reembolsa la orden completa del usuario autenticado y anula sus entradas.
+export async function refundOrder(orderId: string | number): Promise<void> {
+  await api.post(`/api/orders/${orderId}/refund`);
+}
