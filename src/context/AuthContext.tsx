@@ -106,10 +106,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     scheduleLogout(token, expiresIn);
+
     if (authenticatedUser) {
       console.log("[Eventia] ✅ Sesión iniciada para:", authenticatedUser.email);
       setUser(authenticatedUser);
       setIsAuthenticated(true);
+    }
+
+    // Recupera el perfil completo (documento, celular) tras iniciar sesión.
+    try {
+      const fullUser = await getCurrentUser();
+      setUser(fullUser);
+      setIsAuthenticated(true);
+    } catch {
+      // Si falla, se conserva el usuario recibido desde el login.
     }
   };
 
