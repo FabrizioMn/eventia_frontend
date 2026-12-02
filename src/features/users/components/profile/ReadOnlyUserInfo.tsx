@@ -1,5 +1,5 @@
 import type { AuthUser } from "@/shared/types/auth.types";
-import { Lock, User, FileText, Phone, Calendar, ShieldAlert } from "lucide-react";
+import { Lock, User, Phone, ShieldAlert } from "lucide-react";
 
 interface ReadOnlyUserInfoProps {
   user: AuthUser;
@@ -72,31 +72,17 @@ export default function ReadOnlyUserInfo({ user }: ReadOnlyUserInfoProps) {
           </div>
         </div>
 
-        {/* Tipo de Documento */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Tipo de Documento
-          </label>
-          <div className="relative">
-            <div className="flex items-center gap-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 cursor-not-allowed select-none">
-              <FileText className="h-4 w-4 text-slate-400 shrink-0" />
-              <span>{user.documentType || "DNI"}</span>
-            </div>
-            <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          </div>
-        </div>
-
         {/* Número de Documento */}
         <div>
           <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Número de Documento
+            Número de Documento (DNI)
           </label>
           <div className="relative">
             <input
               type="text"
               readOnly
               disabled
-              value={user.documentNumber || "No disponible"}
+              value={user.documentNumber || "No registrado"}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 cursor-not-allowed select-none focus:outline-none"
             />
             <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -111,21 +97,7 @@ export default function ReadOnlyUserInfo({ user }: ReadOnlyUserInfoProps) {
           <div className="relative">
             <div className="flex items-center gap-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 cursor-not-allowed select-none">
               <Phone className="h-4 w-4 text-slate-400 shrink-0" />
-              <span>{user.phoneNumber || "No disponible"}</span>
-            </div>
-            <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          </div>
-        </div>
-
-        {/* Fecha de Nacimiento */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Fecha de Nacimiento
-          </label>
-          <div className="relative">
-            <div className="flex items-center gap-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 cursor-not-allowed select-none">
-              <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
-              <span>{user.birthDate || "No disponible"}</span>
+              <span>{user.phoneNumber || "No registrado"}</span>
             </div>
             <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           </div>
