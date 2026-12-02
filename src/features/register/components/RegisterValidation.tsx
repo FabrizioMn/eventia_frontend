@@ -45,29 +45,15 @@ export function validateRegisterForm(
   // DOCUMENTO
   // =========================
 
-  if (form.documentType === "DNI (Perú)") {
-    if (!/^\d{8}$/.test(documentNumber)) {
-      return "El DNI debe contener exactamente 8 números.";
-    }
-  }
-
-  if (
-    form.documentType === "Carnet de Extranjería"
-  ) {
-    if (
-      !/^[A-Za-z0-9]{9,12}$/.test(
-        documentNumber
-      )
-    ) {
-      return "El Carnet de Extranjería debe contener entre 9 y 12 caracteres alfanuméricos.";
-    }
+  if (!/^\d{8}$/.test(documentNumber)) {
+    return "El DNI debe contener exactamente 8 números.";
   }
 
   // =========================
   // CELULAR
   // =========================
 
-  if (!/^9\d{8}$/.test(phoneNumber)) {
+  if (phoneNumber && !/^9\d{8}$/.test(phoneNumber)) {
     return "El celular debe contener 9 números y comenzar con 9.";
   }
 
@@ -120,8 +106,7 @@ export function validateRegisterForm(
 
 export function sanitizeRegisterField(
   name: string,
-  value: string,
-  documentType: string
+  value: string
 ): string {
   // Nombres y apellidos
   if (
@@ -134,23 +119,11 @@ export function sanitizeRegisterField(
     );
   }
 
-  // Documento
+  // Documento (DNI)
   if (name === "documentNumber") {
-    if (documentType === "DNI (Perú)") {
-      return value
-        .replace(/\D/g, "")
-        .slice(0, 8);
-    }
-
-    if (
-      documentType ===
-      "Carnet de Extranjería"
-    ) {
-      return value
-        .replace(/[^a-zA-Z0-9]/g, "")
-        .slice(0, 12)
-        .toUpperCase();
-    }
+    return value
+      .replace(/\D/g, "")
+      .slice(0, 8);
   }
 
   // Celular
