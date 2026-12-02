@@ -20,13 +20,9 @@ interface RawUser {
   email?: string;
   rol?: string;
   role?: string;
-  documentType?: string;
-  tipoDocumento?: string;
   documentNumber?: string;
   numeroDocumento?: string;
   dni?: string;
-  birthDate?: string;
-  fechaNacimiento?: string;
   phoneNumber?: string;
   telefono?: string;
   cellphone?: string;
@@ -55,9 +51,7 @@ function mapUser(raw: RawUser): AuthUser {
     lastName: raw.lastName ?? raw.apellido ?? "",
     email: raw.email ?? "",
     rol: raw.rol ?? raw.role ?? "USER",
-    documentType: raw.documentType ?? raw.tipoDocumento ?? undefined,
     documentNumber: raw.documentNumber ?? raw.numeroDocumento ?? raw.dni ?? undefined,
-    birthDate: raw.birthDate ?? raw.fechaNacimiento ?? undefined,
     phoneNumber: raw.phoneNumber ?? raw.telefono ?? raw.cellphone ?? undefined,
   };
 }
